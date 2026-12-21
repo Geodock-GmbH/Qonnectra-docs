@@ -157,7 +157,7 @@ export default defineConfig({
       level: [2, 3]
     },
 
-    // Search configuration with Algolia DocSearch
+    // Search configuration (local search)
     search: {
       provider: 'local',
       options: {

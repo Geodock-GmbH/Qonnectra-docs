@@ -1,165 +1,123 @@
 # Qonnectra Documentation
 
-This is the documentation site for Qonnectra - Network documentation for municipal infrastructures, built with [VitePress](https://vitepress.dev/).
+The website and the user manual of Qonnectra, an open-source network
+documentation for municipal infrastructure by Geodock GmbH and plan[neo] GmbH.
+Built with [VitePress](https://vitepress.dev/).
 
-[Visit the official Qonnectra website](https://qonnectra.de)
+- Website: <https://qonnectra.de>
+- Preview of `main`: <https://geodock-gmbh.github.io/Qonnectra-docs/branch-main/>
+- App: <https://github.com/Geodock-GmbH/Qonnectra>
 
-## Getting Started
+The manual is written in German. Everything else in this repository (code,
+comments, commit messages) is English.
 
-### 🚀 Quick Start with GitHub Codespaces
+## Getting started
 
-The easiest way to get started with this documentation project is using **GitHub Codespaces**. Simply click the green "Code" button in the repository and select "Codespaces" → "Create codespace on main". 
+### GitHub Codespaces
 
-**Benefits:**
-- ✅ No local setup required - everything is pre-configured
-- ✅ Dependencies are automatically installed
-- ✅ Development server starts automatically
-- ✅ Works in your browser - no need to install Node.js or pnpm locally
-- ✅ Consistent development environment for all contributors
+Open the repository in a codespace ("Code" → "Codespaces" → "Create codespace
+on main"). The `.devcontainer` configuration installs Node.js 24 and pnpm,
+runs `pnpm install` and starts `pnpm dev`; port 5173 is forwarded to the
+browser.
 
-The project includes a `.devcontainer` configuration that sets up Node.js 24, pnpm 10, and automatically runs `pnpm install` and `pnpm dev` when the codespace starts. Your documentation site will be available at `http://localhost:5173` and automatically forwarded to your browser.
+A codespace is enough for writing text. Producing screenshots needs Docker
+and the local app instance, see [Screenshots and videos](#screenshots-and-videos).
 
-> **Tip:** If you prefer local development, continue reading the Prerequisites section below.
+### Local
 
-### Prerequisites
-
-- Node.js 24 (specified in `package.json`)
-- pnpm 10 (specified in `package.json`)
-
-> **Note:** This project includes a `.devcontainer` configuration for GitHub Codespaces. When opening this repository in Codespaces, dependencies will be installed and the dev server will start automatically.
-
-### Installation
-
-1. Install dependencies:
+Requirements: Node.js 24 and pnpm 10 (both pinned in `package.json`).
 
 ```bash
 pnpm install
+pnpm dev        # http://localhost:5173
+pnpm build      # static site in .vitepress/dist
+pnpm preview    # serve the build
 ```
 
-### Development
+## Repository layout
 
-Start the development server:
+```
+.
+├── index.md, services/, contact/,   landing page
+│   imprint/, privacy/
+├── manual/                          the manual
+│   ├── index.md                     start page
+│   ├── teil-a-anwenderhandbuch/     part A, chapters 1–18: the web application
+│   ├── teil-b-betrieb-admin-qgis/   part B, chapters 19–28: operation, administration, QGIS
+│   └── teil-c-entwicklungs-systemdokumentation/
+│                                    part C, chapters 29–36: development and system documentation
+├── OUTLINE.md                       binding outline of the manual (not built)
+├── public/images/manual/            screenshots, one folder per part
+├── public/videos/                   videos
+├── tests/                           one Playwright spec per chapter that produces its captures
+├── playwright/                      capture helpers, auth setup, capture container
+├── scripts/                         local app instance, capture runner, publishing, linting
+├── .vitepress/                      site configuration and theme
+└── .github/workflows/               checks, previews, releases
+```
+
+## Writing the manual
+
+- Which chapters and sections exist is decided in `OUTLINE.md`. A new section
+  goes into the outline in the same commit.
+- Chapter files start with `# <number>. <title>`, and the number matches the
+  file name prefix (`10-rohrverwaltung.md` → `# 10. Rohrverwaltung`). The
+  sidebar is generated from file names and headings; there is nothing to
+  register in `.vitepress/config.ts`.
+- Chapter files have no frontmatter.
+- Style, terminology, markup and image conventions are described in
+  [CLAUDE.md](CLAUDE.md).
+
+Before committing, run the checks CI runs:
 
 ```bash
-pnpm dev
+pnpm lint:spelling    # cspell (en, en-GB, de); new terms go into .cspell.json
+pnpm lint:gender      # every Gendersternchen written as \*
+pnpm lint:captures    # specs and embedded images/videos are consistent
 ```
 
-The documentation site will be available at `http://localhost:5173`
+## Screenshots and videos
 
-### Build
+Every image and video in the manual is produced by a Playwright spec in
+`tests/` against a local Qonnectra instance with the demo project
+"Testprojekt". Nothing in `public/images/` or `public/videos/` is edited by
+hand. CI compares the published images with a fresh capture.
 
-Build the documentation site for production:
+Requirements: Docker. The specs run in a container
+(`playwright/capture.Dockerfile`) so that fonts and rendering match CI.
 
 ```bash
-pnpm build
+scripts/install-local-ca.sh               # once per machine
+scripts/setup-local-qonnectra.sh --reset  # build and start the app, import the demo data
+pnpm test:e2e                             # run the specs that are stale against tests/captures.lock
+pnpm test:e2e --all                       # run every spec
+pnpm test:e2e tests/05-karte.spec.ts      # run named specs
+pnpm screenshots:publish                  # copy the captures to public/ and update the lock
+scripts/stop-local-qonnectra.sh           # stop the app again
 ```
 
-Preview the production build:
+Commit `tests/captures.lock` and `tests/videos.lock` together with the images
+and videos. The app version is pinned in `scripts/setup-local-qonnectra.sh`
+(`QONNECTRA_REF`); raising it is a task of its own, described in
+`.claude/skills/qonnectra-update/SKILL.md`.
 
-```bash
-pnpm preview
-```
+The demo data, the rules for personal data in images and the known sources of
+non-deterministic captures are described in [CLAUDE.md](CLAUDE.md) and
+[scripts/qonnectra-demo-data/README.md](scripts/qonnectra-demo-data/README.md).
 
-## Project Structure
+## Previews and releases
 
-```
-docs/
-├── .vitepress/
-│   ├── config.ts          # VitePress configuration
-│   └── theme/
-│       └── index.ts       # Custom theme
-├── .github/
-│   └── workflows/
-│       └── deploy.yml     # GitHub Pages deployment
-├── manual/
-│   └── index.md           # Manual section
-├── index.md               # Homepage
-└── package.json           # Dependencies and scripts
-```
+- Every pull request is built as a preview at
+  `https://geodock-gmbh.github.io/Qonnectra-docs/pr-<number>/`, every push to
+  `main` at `.../branch-main/`. These builds only work under that URL.
+- A build for a webserver of its own comes from a release: push a tag `v*` on
+  a commit that `test.yml` ran green on. The release workflow builds the site
+  for the root path `/` and attaches `qonnectra-docs-<tag>.tar.gz`, `.zip` and
+  `SHA256SUMS.txt` to the release. Nothing is deployed automatically.
 
-## Algolia DocSearch Setup
-
-This documentation site uses [Algolia DocSearch](https://docsearch.algolia.com/) for site-wide search functionality, similar to Vue.js and VueUse.org.
-
-### Applying for Algolia DocSearch
-
-Algolia DocSearch is **free for open-source documentation projects**. To set it up:
-
-1. **Apply for DocSearch**: Visit [docsearch.algolia.com/apply/](https://docsearch.algolia.com/apply/) and submit your documentation site URL.
-
-2. **Wait for Approval**: Algolia typically approves open-source projects quickly. You'll receive an email with your credentials.
-
-3. **Update Configuration**: Once approved, Algolia will provide you with:
-   - `appId`: Your Algolia application ID
-   - `apiKey`: Your search-only API key
-   - `indexName`: Your index name
-
-4. **Configure VitePress**: Update `.vitepress/config.ts` with your credentials:
-
-```typescript
-search: {
-  provider: 'algolia',
-  options: {
-    appId: 'YOUR_APP_ID',           // Replace with your app ID
-    apiKey: 'YOUR_SEARCH_API_KEY',  // Replace with your API key
-    indexName: 'YOUR_INDEX_NAME',   // Replace with your index name
-  }
-}
-```
-
-5. **Automatic Indexing**: Algolia will automatically crawl and index your documentation site. No manual indexing is required!
-
-### Important Notes
-
-- The search will only work after you've received and configured your Algolia credentials
-- Make sure your site is publicly accessible (deployed) for Algolia to crawl it
-- The placeholder credentials in the config file will not work - you must apply and get approved first
-
-## Deployment
-
-### GitHub Pages
-
-This project is configured to automatically deploy to GitHub Pages using GitHub Actions.
-
-1. **Enable GitHub Pages**: In your repository settings, go to Pages and set the source to "GitHub Actions"
-
-2. **Update Base URL**: If your repository name is different from `qonnectra`, update the `base` field in `.vitepress/config.ts`:
-
-```typescript
-base: '/your-repo-name/',
-```
-
-3. **Push to Main**: Push your changes to the `main` branch, and GitHub Actions will automatically build and deploy your site.
-
-The workflow is configured in `.github/workflows/deploy.yml`.
-
-## Writing Documentation
-
-### Adding New Pages
-
-1. Create a new `.md` file in the appropriate directory
-2. Add the page to the sidebar in `.vitepress/config.ts`
-3. Use frontmatter for page metadata:
-
-```markdown
----
-title: Page Title
-description: Page description
----
-```
-
-### Markdown Features
-
-VitePress supports:
-- Code highlighting with syntax highlighting
-- Line numbers in code blocks
-- Custom containers (tip, warning, danger, etc.)
-- Vue components in markdown
-- And much more!
-
-See the [VitePress documentation](https://vitepress.dev/) for more details.
+Details are in [.github/workflows/README.md](.github/workflows/README.md).
 
 ## License
 
-This project is licensed under the AGPL-3.0 License - see the [LICENSE](https://github.com/Geodock-GmbH/Qonnectra/blob/main/LICENSE) file in the main repository for details.
-
+AGPL-3.0, see the [LICENSE](https://github.com/Geodock-GmbH/Qonnectra/blob/main/LICENSE)
+of the main repository.
