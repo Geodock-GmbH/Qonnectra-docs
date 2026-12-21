@@ -25,7 +25,7 @@ concurrency:
 jobs:
   spelling:
     name: Spelling
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
 
@@ -44,7 +44,7 @@ jobs:
 
   gender:
     name: Gender
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
 
@@ -63,7 +63,13 @@ jobs:
 
   captures:
     name: Captures
-    runs-on: ubuntu-latest
+    # Every workflow is pinned to ubuntu-24.04, and this job is why: the JPEG
+    # conversion and the zero-tolerance gate run with the runner's ImageMagick,
+    # and when ubuntu-latest moved to 26.04 (ImageMagick 6 -> 7) every
+    # published image came out "changed". 26.04 also had port 443 taken on the
+    # host, so Caddy could not bind it. Moving to a newer runner is a deliberate
+    # step: bump every workflow at once and republish the images with it.
+    runs-on: ubuntu-24.04
     # Stack setup ~4 min, every spec ~25 min.
     timeout-minutes: 90
     steps:
