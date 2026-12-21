@@ -539,6 +539,13 @@ longer read.
   to the ones the runner produces.
   `pnpm test:e2e:ui` is the exception and stays on the host – it is for finding
   selectors, and images from it must not be published.
+  The container does not cover everything: the JPEG conversion and the
+  comparison of `screenshots:publish` run with the host's ImageMagick, and in
+  CI that is the runner's. Every workflow is therefore pinned to
+  `ubuntu-24.04`, never `ubuntu-latest` – when `ubuntu-latest` moved to 26.04
+  (ImageMagick 6 → 7), all 182 images failed the zero-tolerance gate. A newer
+  runner is a deliberate step, like raising `QONNECTRA_REF`: bump every
+  workflow at once and republish the images with it.
 - **The capture browser reaches nothing but the local instance**, and the one
   thing the app fetched from the internet is vendored. `ol-mapbox-style` loads
   the font of the base map labels as a web font from cdn.jsdelivr.net
